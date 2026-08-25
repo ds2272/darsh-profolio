@@ -111,16 +111,53 @@ function Connector({ position, rotation = 0 }: { position: [number, number, numb
 
 export function PCB({ pointer, scrollProgress }: PCBProps) {
   const groupRef = useRef<Group>(null);
-  useFrame((_, delta) => {
-    if (!groupRef.current) return;
-    const targetX = pointer.y * 0.16 + scrollProgress * 0.15;
-    const targetZ = pointer.x * 0.12;
-    groupRef.current.rotation.x += (targetX - groupRef.current.rotation.x) * Math.min(1, delta * 3.2);
-    groupRef.current.rotation.z += (targetZ - groupRef.current.rotation.z) * Math.min(1, delta * 3.2);
-    groupRef.current.rotation.y += delta * (Math.PI * 2 / 10);
-    groupRef.current.position.y += ((scrollProgress * 0.7) - groupRef.current.position.y) * Math.min(1, delta * 2.6);
-    groupRef.current.position.z += ((scrollProgress * -0.45) - groupRef.current.position.z) * Math.min(1, delta * 2.6);
-  });
+  const elapsedRef = useRef(0);
+
+useFrame((_, delta) => {
+  if (!groupRef.current) return;
+
+  elapsedRef.current += delta;
+
+  // Hold the PCB perfectly straight at first
+  if (elapsedRef.current < 1.2) {
+    groupRef.current.rotation.x = Math.PI / 2;
+    groupRef.current.rotation.y = 0;
+    groupRef.current.rotation.z = 0;
+
+    groupRef.current.position.y = 0;
+    groupRef.current.position.z = 0;
+
+    return;
+  }
+
+  // After 1.2 seconds, allow mouse/scroll movement
+  const targetX =
+    Math.PI / 2 +
+    pointer.y * 0.16 +
+    scrollProgress * 0.15;
+
+  const targetZ = pointer.x * 0.12;
+
+  groupRef.current.rotation.x +=
+    (targetX - groupRef.current.rotation.x) *
+    Math.min(1, delta * 3.2);
+
+  groupRef.current.rotation.z +=
+    (targetZ - groupRef.current.rotation.z) *
+    Math.min(1, delta * 3.2);
+
+  // Begin rotating only AFTER the initial straight-on pause
+  groupRef.current.rotation.y +=
+    delta * (Math.PI * 2 / 10);
+
+  groupRef.current.position.y +=
+    ((scrollProgress * 0.7) - groupRef.current.position.y) *
+    Math.min(1, delta * 2.6);
+
+  groupRef.current.position.z +=
+    ((scrollProgress * -0.45) - groupRef.current.position.z) *
+    Math.min(1, delta * 2.6);
+});
 
   const traces = [
     [[-2.25, 0.13, -1.35], [2.1, 0.025, 0.035]], [[-2.35, 0.135, -0.98], [1.35, 0.025, 0.035]],
@@ -131,7 +168,12 @@ export function PCB({ pointer, scrollProgress }: PCBProps) {
     [[0.95, 0.145, 0.35], [0.8, 0.025, 0.035]], [[1.35, 0.145, 0.35], [0.025, 0.025, 0.5]],
   ] as const;
 
-  return <group ref={groupRef} scale={0.92}>
+  return <group
+    ref={groupRef}
+    scale={0.92}
+    rotation={[Math.PI / 2, 0, 0]}
+  >
+
     <RoundedBox args={[5.8, 0.22, 4.1]} radius={0.08} smoothness={4} position={[0, 0, 0]} castShadow receiveShadow>
       <meshStandardMaterial color={boardGreen} metalness={0.15} roughness={0.48} />
     </RoundedBox>
